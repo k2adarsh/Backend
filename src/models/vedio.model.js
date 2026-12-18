@@ -27,9 +27,10 @@ const videoSchema = new Schema(
             type: Number,
             default: 0
         },
-        isPublished: {
-            type: Boolean,
-            default: true
+        visibility: {
+        type: String,
+        enum: ["public", "private", "unlisted"],
+        default: "public"
         },
         owner: {
             type: Schema.Types.ObjectId,

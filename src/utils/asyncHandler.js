@@ -15,9 +15,6 @@ export const asyncHandler = (requestHandler) => {
 //         await fn(req,res,next);
 //     }
 //     catch(eror){
-//         res.status(500).json({
-//             success: false,
-//             message: eror.message
-//         })
+//         next(error);
 //     }
 // }
