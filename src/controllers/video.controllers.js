@@ -1,10 +1,10 @@
 import {asyncHandler} from "../utils/asyncHandler.js";
-import {Vedio} from "../models/vedio.model.js";
+import { Video } from "../models/video.model.js";
 import {ApiError} from "../utils/ApiError.js";
 import {ApiResponse} from "../utils/ApiResponse.js";
 
 const publishAVideo = asyncHandler(async (req, res) => {
-
+    
 });
 
 const getVideoById = asyncHandler(async (req, res) => {
