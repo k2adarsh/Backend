@@ -22,4 +22,24 @@ import fs from "fs"         //file system
         }
     }
 
-    export {uploadOnCloudinary}
+    const deleteFromCloudinary = async (publicId, resourceType) => {
+        if(typeof publicId !== "string" || !publicId.trim()){
+            throw new TypeError("A Cloudinary public ID is required");
+        }
+        if(!["image", "video"].includes(resourceType)){
+            throw new TypeError("Resource type must be image or video");
+        }
+
+        const response = await cloudinary.uploader.destroy(publicId, {
+            resource_type: resourceType
+        });
+        if(response?.result === "ok" || response?.result === "not found"){
+            return response;
+        }
+
+        throw new Error("Unexpected Cloudinary deletion result: " + response?.result, {
+            cause: response
+        });
+    }
+
+    export {uploadOnCloudinary, deleteFromCloudinary}

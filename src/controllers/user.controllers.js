@@ -131,7 +131,9 @@ const registerUser = asyncHandler( async ( req , res ) => {
         email: normalizedEmail,
         fullName: fullName.trim(),
         avatar: avatarCloudinaryResult.secure_url,
+        avatarPublicId: avatarCloudinaryResult.public_id,
         coverImage: coverImageCloudinaryResult?.secure_url || null,
+        coverImagePublicId: coverImageCloudinaryResult?.public_id || null,
         password
     })
 
@@ -350,7 +352,8 @@ const updateUserAvatar = asyncHandler(async(req,res) => {
         req.user?._id,
         {
             $set: {
-                avatar: avatar.secure_url 
+                avatar: avatar.secure_url,
+                avatarPublicId: avatar.public_id
             }
         },
         {
@@ -373,7 +376,8 @@ const updateUserCoverImage = asyncHandler(async (req,res) => {
         req.user?._id,
         {
             $set: {
-                coverImage: coverImage.secure_url 
+                coverImage: coverImage.secure_url,
+                coverImagePublicId: coverImage.public_id
             }
         },
         {
