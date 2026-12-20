@@ -1,6 +1,7 @@
 import { Router } from "express";
 
 import {
+    getVideoById,
     publishAVideo,
 }
 from "../controllers/video.controllers.js";
@@ -21,3 +22,8 @@ router.route("/publish").post(
     publishAVideo
 );
 
+router.route("/getVideo").get(
+    verifyJWT,
+    getVideoById
+);
+export default router;

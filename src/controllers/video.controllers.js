@@ -3,6 +3,9 @@ import { Video } from "../models/video.model.js";
 import {ApiError} from "../utils/ApiError.js";
 import {ApiResponse} from "../utils/ApiResponse.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
+import { deleteFromCloudinary } from "../utils/cloudinary.js";
+import { optionalAuth, verifyJWT } from "../middlewares/auth.middleware.js";
+import { verifyJWT } from "../middlewares/auth.middleware.js";
 
 const publishAVideo = asyncHandler(async (req, res) => {
     const {title, description, visibility} = req.body;
@@ -23,12 +26,56 @@ const publishAVideo = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Thumbnail Requirred");
     }
 
-    const videoFileCloudinaryResult = await uploadOnCloudinary(videoFilePath);
-    const thubnailCloudinaryResult = await uploadOnCloudinary(thumbnailPath);
+    // const videoFileCloudinaryResult = await uploadOnCloudinary(videoFilePath);
+    // const thumbnailCloudinaryResult = await uploadOnCloudinary(thumbnailPath);
 
-    if(!videoFileCloudinaryResult || !thubnailCloudinaryResult){
-        throw new ApiError(500, "Failed to upload video or thumbnail to Cloudinary");
+    // if(!videoFileCloudinaryResult || !thumbnailCloudinaryResult){
+    //     if(videoFileCloudinaryResult){
+    //         await deleteFromCloudinary(videoFileCloudinaryResult?.public_id,"video");
+    //     }
+    //     if(thumbnailCloudinaryResult?.public_id){
+    //         await deleteFromCloudinary(thumbnailCloudinaryResult?.public_id,"image");
+    //     }
+        
+    //     throw new ApiError(500, "Failed to upload video or thumbnail to Cloudinary");
+    // }
+    let videoFileCloudinaryResult;
+    let thumbnailCloudinaryResult;
+    try{
+        videoFileCloudinaryResult = await uploadOnCloudinary(videoFilePath);
+        thumbnailCloudinaryResult = await uploadOnCloudinary(thumbnailPath);
     }
+    catch(error){
+        try{
+            if(videoFileCloudinaryResult){
+                await deleteFromCloudinary(videoFileCloudinaryResult?.public_id,"video");
+            }
+        }
+        catch(cleanupError){
+            console.error("Cloudinary rollback failed:", {
+                public_id: videoFileCloudinaryResult.public_id,
+                resource_type: "video",
+                error: cleanupError.message,
+                timestamp: new Date()
+            });
+        }
+        try{
+            if(thumbnailCloudinaryResult){
+                await deleteFromCloudinary(thumbnailCloudinaryResult?.public_id,"image");
+            }
+        }
+        catch(cleanupError){
+            console.error("Cloudinary rollback failed:", {
+                public_id: thumbnailCloudinaryResult.public_id,
+                resource_type: "image",
+                error: cleanupError.message,
+                timestamp: new Date()
+            });
+        }
+        throw new ApiError(500, "Failed to upload on Cloudinary");
+    }
+
+
 
     const newVideo = await Video.create({
         title,
@@ -36,8 +83,8 @@ const publishAVideo = asyncHandler(async (req, res) => {
         visibility,
         videoFile: videoFileCloudinaryResult.secure_url,
         videoPublicId: videoFileCloudinaryResult.public_id,
-        thumbnail: thubnailCloudinaryResult.secure_url,
-        thumbnailPublicId: thubnailCloudinaryResult.public_id,
+        thumbnail: thumbnailCloudinaryResult.secure_url,
+        thumbnailPublicId: thumbnailCloudinaryResult.public_id,
         owner: req.user._id,
         duration: videoFileCloudinaryResult.duration || 0
     });
@@ -48,11 +95,28 @@ const publishAVideo = asyncHandler(async (req, res) => {
 });
 
 const getVideoById = asyncHandler(async (req, res) => {
+    //extract id
+    //check from db its published status 
+    //will check if video is not private
+    //if not pvt send the cloudinary link to fromtend in response 
+    const {video_id} = req.params;
+    const video = await Video.findById(video_id);
+    if(!video)throw new ApiError(400,"Invalid Video Request");
 
+    if(video.visibility === "private" && video.owner.toString()!= req.user?._id.toString()){
+        throw new ApiError("Invalid Request Video Private")
+    }
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            video,
+            "Video fetched successfully"
+        )
+    );
 });
 
 const getAllVideos = asyncHandler(async (req, res) => {
-
+    
 });
 
 const updateVideo = asyncHandler(async (req, res) => {
