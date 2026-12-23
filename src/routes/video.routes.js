@@ -22,8 +22,20 @@ router.route("/publish").post(
     publishAVideo
 );
 
-router.route("/getVideo").get(
+router.route("/getVideo/:videoId").get(
     verifyJWT,
     getVideoById
 );
+
+router.route("/updateVideo/:videoId").patch(
+    verifyJWT,
+    upload.single("thumbnail"),
+    updateVideo
+);
+
+router.route("/updateVisibility/:videoId").patch(
+    verifyJWT,
+    updateVisibility
+);
+
 export default router;

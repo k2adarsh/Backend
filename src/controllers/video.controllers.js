@@ -120,19 +120,162 @@ const getAllVideos = asyncHandler(async (req, res) => {
 });
 
 const updateVideo = asyncHandler(async (req, res) => {
+    const { videoId } = req.params;
+    const { title, description } = req.body;
+    const thumbnailLocalPath = req.file?.path;
 
+    if (!mongoose.isValidObjectId(videoId)) {
+        throw new ApiError(400, "Invalid video ID");
+    }
+
+    const video = await Video.findById(videoId);
+
+    if (!video) {
+        throw new ApiError(404, "Video not found");
+    }
+
+    if (video.owner.toString() !== req.user._id.toString()) {
+        throw new ApiError(403, "Unauthorized to update this video");
+    }
+
+    if (
+        title === undefined &&
+        description === undefined &&
+        !thumbnailLocalPath
+    ) {
+        throw new ApiError(400, "No fields provided to update");
+    }
+
+    const updateFields = {};
+
+    if (title !== undefined) {
+        if (typeof title !== "string" || !title.trim()) {
+            throw new ApiError(400, "Invalid title");
+        }
+        updateFields.title = title.trim();
+    }
+
+    if (description !== undefined) {
+        if (typeof description !== "string") {
+            throw new ApiError(400, "Invalid description");
+        }
+        updateFields.description = description.trim();
+    }
+
+    let thumbnailCloudinaryResult;
+
+    if (thumbnailLocalPath) {
+        thumbnailCloudinaryResult = await uploadOnCloudinary(thumbnailLocalPath);
+        updateFields.thumbnail = thumbnailCloudinaryResult.secure_url;
+        updateFields.thumbnailPublicId = thumbnailCloudinaryResult.public_id;    
+    }
+    let oldThumbnailPublic_id =  video.thumbnailPublicId;
+    //save here but if saving fails we will have a orphan file in cloud
+    try{
+        video.set(updateFields);
+        await video.save();
+    }
+    catch(error){
+        try{
+            await deleteFromCloudinary(thumbnailCloudinaryResult?.public_id, "image");
+        }
+        catch(cleanupError){
+            console.error("Cloudinary rollback failed:", {
+                public_id: thumbnailCloudinaryResult.public_id,
+                resource_type: "image",
+                error: cleanupError.message,
+                timestamp: new Date()
+            });
+        }
+        throw new ApiError(500,"Failed to update video");
+    }
+    
+
+    if (
+    thumbnailCloudinaryResult &&
+    oldThumbnailPublic_id &&
+    oldThumbnailPublic_id !== thumbnailCloudinaryResult.public_id
+){
+        try{
+            await deleteFromCloudinary(oldThumbnailPublic_id, "image");
+        }
+        catch(cleanupError){
+            console.error("Cloudinary rollback failed:", {
+                public_id: oldThumbnailPublic_id,
+                resource_type: "image",
+                error: cleanupError.message,
+                timestamp: new Date()
+            });
+        }
+    }
+    return res.status(200).json(
+    new ApiResponse(200, null, "Video updated successfully")
+);
 });
 
 const updateVisibility = asyncHandler(async (req, res) => {
+    const { videoId } = req.params;
+    const { visibility } = req.body ?? {};
 
+    if (!mongoose.isValidObjectId(videoId)) {
+        throw new ApiError(400, "Invalid video ID");
+    }
+
+    if (!["public", "private", "unlisted"].includes(visibility)) {
+        throw new ApiError(400, "Invalid visibility");
+    }
+
+    const video = await Video.findById(videoId);
+
+    if (!video) {
+        throw new ApiError(404, "Video not found");
+    }
+
+    if (video.owner.toString() !== req.user._id.toString()) {
+        throw new ApiError(403, "Unauthorized to update video visibility");
+    }
+
+    video.visibility = visibility;
+    await video.save();
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            { visibility: video.visibility },
+            "Video visibility updated successfully"
+        )
+    );
 });
 
 const incrementViews = asyncHandler(async (req, res) => {
+    const { videoId } = req.params;
+    if (!mongoose.isValidObjectId(videoId)) {
+        throw new ApiError(400, "Invalid video ID");
+    }
+    const video = await Video.findById(videoId);
 
+    if (!video) {
+        throw new ApiError(404, "Video not found");
+    }
+    if(video.visibility === "private" && video.owner.toString() !== req.user?._id.toString()){
+        throw new ApiError(403, "Unauthorized to increment views for this video");
+    }
+    if (video.visibility === "public" || video.visibility === "unlisted" || (video.visibility === "private" && video.owner.toString() === req.user?._id.toString())) {
+        await Video.findByIdAndUpdate(videoId, {
+            $inc: { views: 1 }
+        });
+    }
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            null,
+            "Video views incremented successfully"
+        )
+    );
 });
 
 const deleteVideo = asyncHandler(async (req, res) => {
-
+    
 });
 
 export {
