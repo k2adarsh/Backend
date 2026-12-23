@@ -5,7 +5,6 @@ import {ApiResponse} from "../utils/ApiResponse.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
 import { deleteFromCloudinary } from "../utils/cloudinary.js";
 import { optionalAuth, verifyJWT } from "../middlewares/auth.middleware.js";
-import { verifyJWT } from "../middlewares/auth.middleware.js";
 
 const publishAVideo = asyncHandler(async (req, res) => {
     const {title, description, visibility} = req.body;

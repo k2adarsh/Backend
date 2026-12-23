@@ -48,6 +48,7 @@ const optionalAuth = asyncHandler( async(req,res,next) =>{
             error.name !== "TokenExpiredError" &&
             error.name !== "NotBeforeError") {
             throw error;
+        }
     }
 })
 
