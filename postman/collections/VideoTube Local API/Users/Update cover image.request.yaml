@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/users/update-cover-image"
+method: PATCH
+body:
+  type: formdata
+  content:
+    - type: file
+      key: coverImage
+      src: []
+      description: Choose a local file.
+order: 9000

@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/videos/incrementViews/{{publicVideoId}}"
+method: PATCH
+auth:
+  type: noauth
+order: 6000

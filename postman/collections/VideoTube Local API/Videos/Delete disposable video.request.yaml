@@ -1,0 +1,5 @@
+$kind: http-request
+description: Publish a disposable video first. This endpoint deletes the database record and its Cloudinary assets.
+url: "{{baseUrl}}/api/v1/videos/deleteVideo/{{disposableVideoId}}"
+method: DELETE
+order: 7000

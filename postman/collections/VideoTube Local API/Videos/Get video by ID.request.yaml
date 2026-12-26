@@ -1,0 +1,5 @@
+$kind: http-request
+description: Use privateVideoId or unlistedVideoId to test other visibility settings. The current controller returns 400 for valid IDs because its parameter name differs from the route.
+url: "{{baseUrl}}/api/v1/videos/getVideo/{{publicVideoId}}"
+method: GET
+order: 2000

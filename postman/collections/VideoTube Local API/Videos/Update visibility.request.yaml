@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/videos/updateVisibility/{{ownerVideoId}}"
+method: PATCH
+body:
+  type: json
+  content: |-
+    {
+      "visibility": "unlisted"
+    }
+order: 5000

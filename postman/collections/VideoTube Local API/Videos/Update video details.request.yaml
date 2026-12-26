@@ -1,0 +1,12 @@
+$kind: http-request
+description: This request changes text fields. For thumbnail replacement, use form-data with a thumbnail file and target a disposable upload.
+url: "{{baseUrl}}/api/v1/videos/updateVideo/{{ownerVideoId}}"
+method: PATCH
+body:
+  type: json
+  content: |-
+    {
+      "title": "Video 1 Updated",
+      "description": "Updated from Postman"
+    }
+order: 4000

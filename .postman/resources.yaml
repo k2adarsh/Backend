@@ -2,6 +2,10 @@
 workspace:
   id: 368245f3-a104-4e52-855f-ab96ddbf2142
 
+cloudResources:
+  collections:
+    ../postman/collections/VideoTube Local API: 55d0869c-f5d7-41a1-a093-1310da8a4efe
+
 # All resources in the `postman/` folder are automatically registered in Local View.
 # Point to additional files outside the `postman/` folder to register them individually. Example:
 #localResources:

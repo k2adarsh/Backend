@@ -1,0 +1,22 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/users/login"
+method: POST
+body:
+  type: json
+  content: |-
+    {
+      "usernameOrEmail": "{{loginName}}",
+      "password": "{{loginPassword}}"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 200) {
+          const { accessToken, refreshToken } = pm.response.json().data;
+          if (accessToken) pm.collectionVariables.set('accessToken', accessToken);
+          if (refreshToken) pm.collectionVariables.set('refreshToken', refreshToken);
+      }
+    language: text/javascript
+order: 1000

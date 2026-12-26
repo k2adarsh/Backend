@@ -1,0 +1,31 @@
+$kind: http-request
+description: Choose a local avatar and set a new username and email before repeating registration.
+url: "{{baseUrl}}/api/v1/users/register"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: username
+      value: "{{registrationUsername}}"
+    - type: text
+      key: email
+      value: "{{registrationEmail}}"
+    - type: text
+      key: fullName
+      value: Postman User
+    - type: text
+      key: password
+      value: "{{registrationPassword}}"
+    - type: file
+      key: avatar
+      src: []
+      description: Choose a local file.
+    - type: file
+      key: coverImage
+      src: []
+      description: Optional. Enable and choose a local file.
+      disabled: true
+auth:
+  type: noauth
+order: 2000

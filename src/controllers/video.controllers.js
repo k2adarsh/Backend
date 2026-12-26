@@ -1,5 +1,6 @@
 import {asyncHandler} from "../utils/asyncHandler.js";
 import { Video } from "../models/video.model.js";
+import { User } from "../models/user.model.js";
 import {ApiError} from "../utils/ApiError.js";
 import {ApiResponse} from "../utils/ApiResponse.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
@@ -115,7 +116,97 @@ const getVideoById = asyncHandler(async (req, res) => {
 });
 
 const getAllVideos = asyncHandler(async (req, res) => {
+    const {
+        page = "1",
+        limit = "10",
+        user_id,
+        sortBy = "createdAt",
+        sortType = "-1",
+        search
+    } = req.query;
+
+    if (user_id && !mongoose.Types.ObjectId.isValid(user_id)) {
+        throw new ApiError(400, "Invalid user ID");
+    }
+
+    if(!["createdAt","views"].includes(sortBy)){
+        throw new ApiError(400, "Invalid sorting criteria");
+    }
+
+    if(!["-1","1"].includes(sortType)){
+        throw new ApiError(400, "Invalid sort type");
+    }
+
+    const pageNum = Number(page);
+    const limitNum = Number(limit);
+
+     if (
+        !Number.isSafeInteger(pageNum) ||
+        !Number.isSafeInteger(limitNum) ||
+        pageNum < 1 ||
+        limitNum < 1 ||
+        limitNum > 50
+    ) {
+        throw new ApiError(400, "Invalid page or limit");
+    }
+
+    const filter = { visibility: "public" };
+    if(search){
+        filter.title = {
+        $regex: search,
+        $options: "i"
+    };
+    }
     
+    if (user_id) {
+        filter.owner = new mongoose.Types.ObjectId(user_id);
+    }
+
+    const video = await Video.aggregate([
+        {
+            $match : filter
+        },
+        {
+            $sort: {
+                [sortBy]: Number(sortType),
+                _id: 1
+            }
+        },
+        // add pipelines to fetch owner avatar and name 
+        { $skip: (pageNum-1)*limitNum },
+        { $limit: limitNum },
+        {
+            $lookup: {
+                from: 'users',         // The exact name of the other collection in your DB
+                localField: 'owner',  // The reference field in the current document
+                foreignField: '_id',   // The matching ID field in the 'users' collection
+                as: 'owner_details'      // The name of the new array field to store the fetched data
+            }
+
+        },
+        {
+            $project: {
+                title: 1,
+                thumbnail: 1,
+                views: 1,
+                duration: 1,
+                createdAt: 1,
+                ownerName: {
+                    $arrayElemAt: ["$owner_details.username", 0]
+                },
+                ownerAvatar: {
+                    $arrayElemAt: ["$owner_details.avatar", 0]
+                }
+            }
+        }
+    ])
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            video,
+            "Videos fetched successfully"
+        )
+    );
 });
 
 const updateVideo = asyncHandler(async (req, res) => {
@@ -166,19 +257,19 @@ const updateVideo = asyncHandler(async (req, res) => {
     if (thumbnailLocalPath) {
         thumbnailCloudinaryResult = await uploadOnCloudinary(thumbnailLocalPath);
         updateFields.thumbnail = thumbnailCloudinaryResult.secure_url;
-        updateFields.thumbnailPublicId = thumbnailCloudinaryResult.public_id;    
+        updateFields.thumbnailPublicId = thumbnailCloudinaryResult.public_id;
     }
-    let oldThumbnailPublic_id =  video.thumbnailPublicId;
+    let oldThumbnailPublic_id = video.thumbnailPublicId;
     //save here but if saving fails we will have a orphan file in cloud
-    try{
+    try {
         video.set(updateFields);
         await video.save();
     }
-    catch(error){
-        try{
+    catch (error) {
+        try {
             await deleteFromCloudinary(thumbnailCloudinaryResult?.public_id, "image");
         }
-        catch(cleanupError){
+        catch (cleanupError) {
             console.error("Cloudinary rollback failed:", {
                 public_id: thumbnailCloudinaryResult.public_id,
                 resource_type: "image",
@@ -186,19 +277,19 @@ const updateVideo = asyncHandler(async (req, res) => {
                 timestamp: new Date()
             });
         }
-        throw new ApiError(500,"Failed to update video");
+        throw new ApiError(500, "Failed to update video");
     }
-    
+
 
     if (
-    thumbnailCloudinaryResult &&
-    oldThumbnailPublic_id &&
-    oldThumbnailPublic_id !== thumbnailCloudinaryResult.public_id
-){
-        try{
+        thumbnailCloudinaryResult &&
+        oldThumbnailPublic_id &&
+        oldThumbnailPublic_id !== thumbnailCloudinaryResult.public_id
+    ) {
+        try {
             await deleteFromCloudinary(oldThumbnailPublic_id, "image");
         }
-        catch(cleanupError){
+        catch (cleanupError) {
             console.error("Cloudinary rollback failed:", {
                 public_id: oldThumbnailPublic_id,
                 resource_type: "image",
@@ -208,8 +299,8 @@ const updateVideo = asyncHandler(async (req, res) => {
         }
     }
     return res.status(200).json(
-    new ApiResponse(200, null, "Video updated successfully")
-);
+        new ApiResponse(200, null, "Video updated successfully")
+    );
 });
 
 const updateVisibility = asyncHandler(async (req, res) => {
@@ -256,7 +347,7 @@ const incrementViews = asyncHandler(async (req, res) => {
     if (!video) {
         throw new ApiError(404, "Video not found");
     }
-    if(video.visibility === "private" && video.owner.toString() !== req.user?._id.toString()){
+    if (video.visibility === "private" && video.owner.toString() !== req.user?._id.toString()) {
         throw new ApiError(403, "Unauthorized to increment views for this video");
     }
     if (video.visibility === "public" || video.visibility === "unlisted" || (video.visibility === "private" && video.owner.toString() === req.user?._id.toString())) {
@@ -274,7 +365,51 @@ const incrementViews = asyncHandler(async (req, res) => {
 });
 
 const deleteVideo = asyncHandler(async (req, res) => {
-    
+    const { videoId } = req.params;
+
+    if (!mongoose.isValidObjectId(videoId)) {
+        throw new ApiError(400, "Invalid video ID");
+    }
+
+    const video = await Video.findById(videoId);
+
+    if (!video) {
+        throw new ApiError(404, "Video not found");
+    }
+
+    if (video.owner.toString() !== req.user._id.toString()) {
+        throw new ApiError(403, "Unauthorized to delete this video");
+    }
+    let videoPublicId = video.videoPublicId;
+    let thumbnailPublicId = video.thumbnailPublicId;
+    //starting transcation here
+    const session = await mongoose.startSession();
+    try {
+        session.startTransaction();
+        await Likes.deleteMany({ video: videoId }, { session });
+        await Comment.deleteMany({ video: videoId }, { session });
+        await Video.findByIdAndDelete(videoId, { session });
+        await User.updateMany(
+            { watchHistory: videoId },
+            { $pull: { watchHistory: videoId } },
+            { session }
+        );
+        await session.commitTransaction();
+    } finally {
+        session.endSession();
+    }
+    try{
+        await deleteFromCloudinary(videoPublicId, "video");
+        await deleteFromCloudinary(thumbnailPublicId, "image");
+    }
+    catch(error){
+        console.error("Cloudinary deletion failed:", {
+            videoPublicId,
+            thumbnailPublicId,
+            error
+        });
+    }
+    return res.sendStatus(204);
 });
 
 export {
@@ -285,4 +420,4 @@ export {
     updateVisibility,
     incrementViews,
     deleteVideo
-};
+};  

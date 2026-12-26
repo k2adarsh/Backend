@@ -1,0 +1,11 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/users/update-account"
+method: PATCH
+body:
+  type: json
+  content: |-
+    {
+      "fullName": "User One Updated",
+      "email": "user1@gmail.com"
+    }
+order: 7000

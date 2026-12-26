@@ -1,0 +1,24 @@
+$kind: collection
+description: All mounted VideoTube routes. Start the local backend and run Users > Login first to capture tokens. Run individual requests for mutation tests. Choose local files for uploads. Publish a disposable video before testing deletion or thumbnail replacement.
+variables:
+  baseUrl: http://localhost:8000
+  accessToken: ""
+  refreshToken: ""
+  loginName: user1
+  loginPassword: ""
+  channelUsername: user1
+  publicVideoId: 24b159b902248b02d3155327
+  privateVideoId: b3a8feaa3dd7f9e089c513b9
+  unlistedVideoId: 1677394dae4d8db389e841fb
+  ownerVideoId: 24b159b902248b02d3155327
+  disposableVideoId: ""
+  registrationUsername: postmanuser
+  registrationEmail: postmanuser@example.test
+  registrationPassword: Postman123!
+  newPassword: Changed123!
+auth:
+  - id: 6d6dbede-bd18-412e-b3b1-dc612f3f5673
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{accessToken}}"

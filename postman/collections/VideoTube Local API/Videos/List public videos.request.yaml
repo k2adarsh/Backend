@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{baseUrl}}/api/v1/videos/getVideos?page=1&limit=10&sortBy=createdAt&sortType=-1"
+method: GET
+queryParams:
+  - key: page
+    value: "1"
+  - key: limit
+    value: "10"
+  - key: sortBy
+    value: createdAt
+  - key: sortType
+    value: "-1"
+  - key: search
+    value: Video 1
+    disabled: true
+  - key: user_id
+    value: ""
+    disabled: true
+auth:
+  type: noauth
+order: 1000

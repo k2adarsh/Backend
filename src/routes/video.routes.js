@@ -3,9 +3,14 @@ import { Router } from "express";
 import {
     getVideoById,
     publishAVideo,
+    updateVideo,
+    updateVisibility,
+    getAllVideos,
+    incrementViews,
+    deleteVideo
 }
 from "../controllers/video.controllers.js";
-
+import { optionalAuth } from "../middlewares/auth.middleware.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 
@@ -21,9 +26,10 @@ router.route("/publish").post(
     ),
     publishAVideo
 );
+router.route("/getVideos").get(getAllVideos);
 
 router.route("/getVideo/:videoId").get(
-    verifyJWT,
+    optionalAuth,
     getVideoById
 );
 
@@ -36,6 +42,15 @@ router.route("/updateVideo/:videoId").patch(
 router.route("/updateVisibility/:videoId").patch(
     verifyJWT,
     updateVisibility
+);
+
+router.route("/incrementViews/:videoId").patch(
+    incrementViews
+);
+
+router.route("/deleteVideo/:videoId").delete(
+    verifyJWT,
+    deleteVideo
 );
 
 export default router;

@@ -1,0 +1,33 @@
+$kind: http-request
+description: Choose a local video file and thumbnail. If the upload succeeds, its ID is saved for delete tests.
+url: "{{baseUrl}}/api/v1/videos/publish"
+method: POST
+body:
+  type: formdata
+  content:
+    - type: text
+      key: title
+      value: Postman Disposable Video
+    - type: text
+      key: description
+      value: Uploaded for local route testing
+    - type: text
+      key: visibility
+      value: public
+    - type: file
+      key: videoFile
+      src: []
+      description: Choose a local file.
+    - type: file
+      key: thumbnail
+      src: []
+      description: Choose a local file.
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+          const { _id } = pm.response.json().data;
+          if (_id) pm.collectionVariables.set('disposableVideoId', _id);
+      }
+    language: text/javascript
+order: 3000
