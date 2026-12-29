@@ -6,15 +6,46 @@ const commentSchema = new Schema({
         type: String,
         required: true
     },
-    video: {
+    root_type: {
+        type: String,
+        enum: ["Video", "Tweet"],
+        required: true
+    },
+    root_id: {
         type: Schema.Types.ObjectId,
-        ref: "Video"
+        ref: function () {
+            return this.root_type
+        },
+        required: true
+    },
+    parent_type: {
+        type: String,
+        enum: ["Comment","null"],
+        default: "null"
+    },
+    parent_id: {
+        type: Schema.Types.ObjectId,
+        ref: function () {
+            return this.parent_type
+        },
+        default: null
+    },
+    likes: {
+        type: Number,
+        default: 0
     },
     owner: {
         type: Schema.Types.ObjectId,
         ref: "User"
     }
 }, {timestamps: true})
+
+commentSchema.index({
+    root_type: 1,
+    root_id: 1,
+    parent_id: 1,
+    likes: -1
+});
 
 commentSchema.plugin(mongooseAggregatePaginate)
 

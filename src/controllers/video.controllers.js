@@ -1,6 +1,8 @@
 import {asyncHandler} from "../utils/asyncHandler.js";
 import { Video } from "../models/video.model.js";
 import { User } from "../models/user.model.js";
+import { Comment } from "../models/comment.model.js";
+import { Likes } from "../models/like.model.js";
 import {ApiError} from "../utils/ApiError.js";
 import {ApiResponse} from "../utils/ApiResponse.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
@@ -106,6 +108,7 @@ const getVideoById = asyncHandler(async (req, res) => {
     if(video.visibility === "private" && video.owner.toString()!= req.user?._id.toString()){
         throw new ApiError("Invalid Request Video Private")
     }
+    video.populate("owner","username fullName avatar");
     return res.status(200).json(
         new ApiResponse(
             200,
@@ -386,8 +389,8 @@ const deleteVideo = asyncHandler(async (req, res) => {
     const session = await mongoose.startSession();
     try {
         session.startTransaction();
-        await Likes.deleteMany({ video: videoId }, { session });
-        await Comment.deleteMany({ video: videoId }, { session });
+        await Likes.deleteMany({ root_type: "Video", root_id: videoId }, { session });
+        await Comment.deleteMany({ root_type: "Video", root_id: videoId }, { session });
         await Video.findByIdAndDelete(videoId, { session });
         await User.updateMany(
             { watchHistory: videoId },

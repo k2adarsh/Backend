@@ -1,22 +1,42 @@
 import mongoose, {Schema} from "mongoose";
 
 const likeSchema = new Schema({
-    video: {
-        type: Schema.Types.ObjectId,
-        ref: "Video"
+    root_type: {
+        type: String,
+        enum: ["Video", "Tweet"],
+        required: true
     },
-    comment: {
+    root_id: {
         type: Schema.Types.ObjectId,
-        ref: "Comment"
+        ref: function () {
+            return this.root_type
+        },
+        required: true
     },
-    tweet: {
+    target_type: {
+        type: String,
+        enum: ["Comment","null"],
+        default: "null"
+    },
+    target_id: {
         type: Schema.Types.ObjectId,
-        ref: "Tweet"
+        ref: function () {
+            return this.target_type
+        },
+        default: null
     },
     likedBy: {
         type: Schema.Types.ObjectId,
         ref: "User"
     }
 }, {timestamps: true})
+
+likeSchema.index({
+    root_type: 1,
+    root_id: 1,
+    target_type: 1,
+    target_id: 1,
+    likedBy: 1
+}, { unique: true });
 
 export const Like = mongoose.model("Like", likeSchema)
