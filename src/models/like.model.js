@@ -15,15 +15,15 @@ const likeSchema = new Schema({
     },
     target_type: {
         type: String,
-        enum: ["Comment","null"],
-        default: "null"
+        enum: ["Video","Comment","Tweet"],
+        requied: true
     },
     target_id: {
         type: Schema.Types.ObjectId,
         ref: function () {
             return this.target_type
         },
-        default: null
+        required: true
     },
     likedBy: {
         type: Schema.Types.ObjectId,

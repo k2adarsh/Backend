@@ -30,6 +30,10 @@ const commentSchema = new Schema({
         },
         default: null
     },
+    isdeleted: {
+        type: Boolean,
+        default: false
+    },
     likes: {
         type: Number,
         default: 0

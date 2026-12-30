@@ -23,4 +23,7 @@ app.use("/api/v1/users", userRoutes);
 import videoRoutes from "./routes/video.routes.js";
 app.use("/api/v1/videos", videoRoutes);
 
+import tweetRoutes from  "./routes/tweet.routes.js";
+app.use("/api/v1/tweets", tweetRoutes);
+
 export {app};

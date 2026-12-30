@@ -5,7 +5,7 @@ import {ApiError} from "../utils/ApiError.js"
 import {ApiResponse} from "../utils/ApiResponse.js"
 import {asyncHandler} from "../utils/asyncHandler.js"
 import { Comment } from "../models/comment.model.js"
-import { Likes } from "../models/like.model.js"
+import { Like } from "../models/like.model.js"
 
 const createTweet = asyncHandler(async (req, res) => {
     //TODO: create tweet
@@ -86,14 +86,21 @@ const  getTweetById = asyncHandler(async (req, res) => {
     }
 
     const tweet = await Tweet.findById(tweetId);
-
     if (!tweet) {
         throw new ApiError(404, "Tweet not found");
     }
-    tweet.populate("owner", "username fullName avatar");
+    let isLiked = false;
+    if(req.user){
+        isLiked = !!(await Like.exists({
+            target_type: "Tweet",
+            target_id: tweetId,
+            likedBy: req.user._id
+        }));
+    }
+    await tweet.populate("owner", "username fullName avatar");
 
     return res.status(200).json(
-        new ApiResponse(200, tweet, "Tweet fetched successfully")
+        new ApiResponse(200, { ...tweet.toObject(), isLiked }, "Tweet fetched successfully")
     );
 })
 
@@ -105,27 +112,31 @@ const updateTweet = asyncHandler(async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(tweetId)) {
         throw new ApiError(400, "Invalid tweet ID");
     }
-
+    const tweet = await Tweet.findById(tweetId);
+    if (!tweet) {
+        throw new ApiError(404, "Tweet not found");
+    }
+    if(tweet.owner.toString() !== req.user._id.toString()){
+        throw new ApiError(403, "Unauthorized to update this tweet");
+    }
     if (!content || !content.trim()) {
         throw new ApiError(400, "Content is required");
     }
 
-    const tweet = await Tweet.findByIdAndUpdate(
+    const updatedTweet = await Tweet.findByIdAndUpdate(
         tweetId,
         { content },
         { new: true }
     );
 
-    if(tweet.owner.toString() !== req.user._id.toString()){
-        throw new ApiError(403, "Unauthorized to update this tweet");
-    }
+    
 
-    if (!tweet) {
+    if (!updatedTweet) {
         throw new ApiError(404, "Tweet not found");
     }
 
     return res.status(200).json(
-        new ApiResponse(200, tweet, "Tweet updated successfully")
+        new ApiResponse(200, updatedTweet, "Tweet updated successfully")
     );
 })
 
@@ -148,7 +159,7 @@ const deleteTweet = asyncHandler(async (req, res) => {
     const session = await mongoose.startSession();
     try {
         session.startTransaction();
-        await Likes.deleteMany({ root_type: "Tweet", root_id: tweet_id }, { session });
+        await Like.deleteMany({ root_type: "Tweet", root_id: tweet_id }, { session });
         await Comment.deleteMany({ root_type: "Tweet", root_id: tweet_id }, { session });
         await Tweet.findByIdAndDelete(tweet_id, { session });
         
