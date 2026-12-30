@@ -26,4 +26,11 @@ app.use("/api/v1/videos", videoRoutes);
 import tweetRoutes from  "./routes/tweet.routes.js";
 app.use("/api/v1/tweets", tweetRoutes);
 
+import likeRoutes from "./routes/like.route.js";
+app.use("/api/v1/likes", likeRoutes);
+
+import commentRoutes from "./routes/comment.routes.js";
+app.use("/api/v1/comments", commentRoutes);
+
+
 export {app};
